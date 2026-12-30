@@ -413,16 +413,17 @@ function drawWeaponModel(t) {
   const bob = Math.sin(S.bob) * 0.02;
   // hold position: forward + right of the player, at chest height
   const hx = S.px + fxx * 0.55 + rrx * 0.28, hy = S.py - 0.42 + bob - S.recoil * 0.05, hz = S.pz + fzz * 0.55 + rrz * 0.28;
-  // Kenney guns are modeled upright, muzzle along +Z. The game's forward is
-  // (-sin yaw, -cos yaw) == -Z rotated by yaw, so RY(yaw + PI) aims the gun
-  // where the player looks; RY(PI/2) lays it sideways in hand, then pitch +
-  // recoil, scale to viewmodel size, and offset so the grip sits in the palm.
+  // Kenney guns are modeled with the muzzle along +Z and the body roughly
+  // upright (verified: z-span is the long axis; grip below, sight above).
+  // The game's forward is (-sin yaw, -cos yaw) == -Z rotated by yaw, so
+  // RY(yaw + PI) alone maps the muzzle (+Z) onto the player's aim direction;
+  // RX adds pitch/recoil. The old RY(PI/2) "lay it sideways" swing rotated
+  // the muzzle 90 degrees off-axis — that was the wrong-direction bug.
   const k = 0.3; // guns are fitted 1.6 units tall -> ~0.5 unit viewmodel
   const model = m4mul(m4T(hx, hy, hz),
     m4mul(m4RY(S.yaw + Math.PI),
       m4mul(m4RX(-0.12 - S.recoil * 0.35),
-        m4mul(m4RY(Math.PI / 2),
-          m4mul(m4S(k), m4T(0, -0.8, 0))))));
+        m4mul(m4S(k), m4T(0, -0.8, 0)))));
   gl.useProgram(meshProg);
   gl.uniform3f(M.cam, S.px, S.py, S.pz); gl.uniform3fv(M.fog, FOG);
   gl.uniform4f(M.flash, S.px + fxx * 0.8, S.py - 0.2, S.pz + fzz * 0.8, S.flashAmt * 0.9);
