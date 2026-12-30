@@ -191,6 +191,7 @@ document.addEventListener('keydown', e => {
   if (e.code === 'KeyR' && S.state === 'dead') startGame();
   if (e.code === 'KeyP' && (S.state === 'play' || S.state === 'pause')) togglePause();
   if (e.code === 'KeyF') { PIX = PIX === 1 ? 2 : (PIX === 2 ? 3 : 1); resize(); }
+  if (e.code === 'KeyM' && modelsReady) { activeModel = (activeModel + 1) % modelCount; banner(MODEL_LABEL[activeModel % MODEL_LABEL.length], 1200, '#37f6ff'); }
   if (S.state === 'play') {
     if (e.code === 'Digit1') setWeap(0);
     if (e.code === 'Digit2') setWeap(1);

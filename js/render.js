@@ -118,6 +118,7 @@ function render(dt) {
     drawCube(compose([p.x, p.y, p.z], p.life * 7, p.life * 5, p.s * k), p.col);
   }
 
+  drawModels(t, proj, view);
   drawViewmodel(t);
 
   /* floating popups (DOM projected) */

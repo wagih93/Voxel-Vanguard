@@ -31,10 +31,13 @@ const ctxObj = {
   },
 };
 ctxObj.window = { innerWidth: 1280, innerHeight: 720, AudioContext: null, addEventListener() {} };
+ctxObj.fetch = () => Promise.reject(new Error('no fetch in smoke test'));
+ctxObj.TextDecoder = TextDecoder;
+ctxObj.Uint8Array = Uint8Array;
 vm.createContext(ctxObj);
 let simTime = 0;
 const t = code => vm.runInContext(code, ctxObj);
-for (const f of ['util','glcore','audio','config','state','ui','entities','game','render','main'])
+for (const f of ['util','glcore','models','audio','config','state','ui','entities','game','render','main'])
   vm.runInContext(fs.readFileSync('js/' + f + '.js', 'utf8'), ctxObj, { filename: f });
 
 t("startGame()");

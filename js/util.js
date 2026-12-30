@@ -49,6 +49,18 @@ let yawAcc = 0, pitchAcc = 0;
 const TAU = Math.PI * 2;
 function normYaw(y) { y %= TAU; return y < 0 ? y + TAU : y; }
 
+/* --- decompose a uniform-scale TRS matrix (S * Ry * Rx) from model matrices ---
+   returns { tx,ty,tz, ry, rx, s } — used to convert glTF nodes into the game's
+   compose(t, ry, rx, s) draws. Assumes uniform scale only. */
+function m4decompTRS(m) {
+  const s = Math.hypot(m[0], m[1], m[2]) || 1;
+  const y = m[2] / s, ry = Math.atan2(y, m[0]);          // Ry row 0 = (c, 0, -s)
+  const c = Math.cos(ry), sn = Math.sin(ry);
+  // Ry(-ry) * M isolates the Rx block below the yaw
+  const ry2 = Math.atan2(-m[9] / s, m[5] * c + m[9] * sn);
+  return { tx: m[12], ty: m[13], tz: m[14], ry, rx: ry2, s };
+}
+
 /* --- unit cube geometry (pos, normal, index) --- */
 function cubeGeo() {
   const P = [], N = [], I = [];
