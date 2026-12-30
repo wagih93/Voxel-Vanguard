@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>VOXEL VANGUARD — OVERDRIVE</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="scan" class="overlay"></div>
+<div id="vig" class="overlay"></div>
+<div id="damage" class="overlay"></div>
+
+<div id="cross">
+  <div style="left:-1px;top:-9px;width:2px;height:6px"></div>
+  <div style="left:-1px;top:3px;width:2px;height:6px"></div>
+  <div style="left:-9px;top:-1px;width:6px;height:2px"></div>
+  <div style="left:3px;top:-1px;width:6px;height:2px"></div>
+</div>
+
+<div id="hud">
+  <div id="hpwrap"><div id="hpbar"></div></div>
+  <div id="dashwrap"><div id="dashbar"></div></div>
+  <div id="weps"></div>
+  <div id="ammo">∞</div>
+</div>
+<div id="right">
+  <div id="score">SCORE 0</div>
+  <div id="wave">WAVE 1</div>
+  <div id="combo"></div>
+</div>
+<div id="bossbar"><div id="bosswrap"><div id="bossfill"></div></div><div id="bosstxt">OVERCUBE</div></div>
+<canvas id="minimap" width="150" height="150"></canvas>
+<div id="popups"></div>
+<div id="banner"></div>
+
+<div id="screen">
+  <div id="title">VOXEL VANGUARD</div>
+  <div id="sub">— OVERDRIVE PROTOCOL —</div>
+  <div class="ctl" id="ctl">
+    <b>WASD</b> move &nbsp; <b>MOUSE</b> aim &nbsp; <b>CLICK</b> shoot &nbsp; <b>SHIFT</b> dash<br>
+    <b>1 2 3</b> / <b>WHEEL</b> weapons &nbsp; <b>SPACE</b> jump &nbsp; <b>P</b> pause &nbsp; <b>F</b> pixel filter<br>
+    blaster ∞ · shotgun shells · railgun cells — chain kills for <span style="color:#ff7b2d">COMBO</span> score<br>
+    dodge the <span style="color:#c79bff">violet plasma</span> · watch for the <span style="color:#ff2d78">OVERCUBE</span> every 5th wave
+  </div>
+  <div id="blink">— CLICK TO ENGAGE —</div>
+</div>
+
+<script src="js/util.js"></script>
+<script src="js/glcore.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/config.js"></script>
+<script src="js/state.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/entities.js"></script>
+<script src="js/game.js"></script>
+<script src="js/render.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
