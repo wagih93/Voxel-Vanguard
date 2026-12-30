@@ -77,14 +77,16 @@ function render(dt) {
     drawCube(compose([p.x, bob, p.z], p.t * 2, 0.6, 0.72), [col[0] * 0.22, col[1] * 0.22, col[2] * 0.22]);
   }
 
-  // enemies + shadows + hp bars
+  // enemies + shadows + hp bars (real GLB models when loaded, cubes as fallback)
   for (const e of S.enemies) {
     const s = e.size * e.born;
     shadow(e.x, e.z, e.size * 0.5);
     const c = e.flash > 0 ? [1, 1, 1] : e.col;
-    const ry = e.wob * 0.4 * e.spin + t * 0.5;
-    drawCube(compose([e.x, e.y, e.z], ry, Math.sin(e.wob) * 0.15, s), c);
-    drawCube(compose([e.x, e.y, e.z], ry, -Math.sin(e.wob) * 0.15, s * 0.55), [c[0] * 0.3, c[1] * 0.3, c[2] * 0.3]);
+    if (!drawEnemyModel(e, t, e.yaw, s)) {
+      const ry = e.wob * 0.4 * e.spin + t * 0.5;
+      drawCube(compose([e.x, e.y, e.z], ry, Math.sin(e.wob) * 0.15, s), c);
+      drawCube(compose([e.x, e.y, e.z], ry, -Math.sin(e.wob) * 0.15, s * 0.55), [c[0] * 0.3, c[1] * 0.3, c[2] * 0.3]);
+    }
     if (e.hp < e.maxhp) {
       const bw = e.size * 0.9, by = e.y + e.size * 0.75 + 0.25;
       drawCube(compose([e.x, by, e.z], S.yaw, 0, [bw, 0.12, 0.06]), [0.1, 0.02, 0.05]);
@@ -137,6 +139,7 @@ function drawViewmodel(t) {
   const gy = S.py - 0.35 + bob - S.recoil * 0.06;
   const gx = S.px + fxx * 0.55 + rrx * 0.28, gz = S.pz + fzz * 0.55 + rrz * 0.28;
   const tilt = S.pitch;
+  if (drawWeaponModel(t)) return; // real GLB blaster held in hand
   if (S.weap === 0) {
     drawCube(compose([gx, gy + bob2, gz], S.yaw, tilt, [0.16, 0.14, 0.5]), [0.12, 0.1, 0.22]);
     drawCube(compose([gx + fxx * 0.3, gy + bob2 - tilt * 0.3, gz + fzz * 0.3], S.yaw, tilt, 0.09),

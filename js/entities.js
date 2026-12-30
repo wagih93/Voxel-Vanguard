@@ -18,6 +18,7 @@ function spawnEnemy(type, at) {
     spd: T.spd(S.wave), col: T.col, dmg: T.dmg, score: T.score,
     flash: 0, born: 0, wob: Math.random() * 7, spin: Math.random() * 2 - 1,
     ft: 1.5 + Math.random() * 1.5,
+    yaw: 0, // facing angle, updated each frame to face the player
   });
 }
 
@@ -134,6 +135,15 @@ function updateEnemies(dt) {
     ep.x = clamp(ep.x, -ARENA + e.size / 2, ARENA - e.size / 2);
     ep.z = clamp(ep.z, -ARENA + e.size / 2, ARENA - e.size / 2);
     e.x = ep.x; e.z = ep.z;
+    // face the movement direction (entities store yaw = atan2(vx, vz);
+    // drawEnemyModel maps model +Z to (sin yaw, cos yaw) -> matches)
+    if (vx * vx + vz * vz > 0.01) {
+      const target = Math.atan2(vx, vz);
+      let d = target - e.yaw;
+      while (d > Math.PI) d -= Math.PI * 2;
+      while (d < -Math.PI) d += Math.PI * 2;
+      e.yaw += d * Math.min(1, dt * 8);
+    }
     // contact damage
     const reach = e.size * 0.7 + 0.7;
     if (d < reach && S.dashT <= 0) {

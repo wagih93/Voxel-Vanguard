@@ -21,12 +21,12 @@ const WEAPONS = [
 const FIRE_SFX = [() => sfx.shoot(), () => sfx.shotgun(), () => sfx.rail()];
 
 const ETYPES = {
-  chaser:  { size: 1.2, hp: w => 1 + (w / 2 | 0), spd: w => 4.4 + w * 0.3, col: [1, 0.18, 0.47], dmg: 10, score: 100 },
-  fly:     { size: 0.9, hp: w => 1,               spd: w => 6.2 + w * 0.3, col: [1, 0.85, 0.2], dmg: 8,  score: 120 },
-  shooter: { size: 1.3, hp: w => 2 + (w / 3 | 0), spd: w => 3.2 + w * 0.2, col: [0.85, 0.3, 1], dmg: 12, score: 180 },
-  splitter:{ size: 1.6, hp: w => 3 + w / 3 | 0,   spd: w => 3.4 + w * 0.25, col: [0.3, 1, 0.55], dmg: 12, score: 200 },
-  mini:    { size: 0.75,hp: w => 1,               spd: w => 6.0 + w * 0.3, col: [0.55, 1, 0.7], dmg: 6,  score: 60 },
-  boss:    { size: 4.2, hp: w => 26 + w * 6,      spd: w => 2.1 + w * 0.12, col: [1, 0.12, 0.35], dmg: 30, score: 1500 },
+  chaser:  { size: 1.2, hp: w => 1 + (w / 2 | 0), spd: w => 4.4 + w * 0.3, col: [1, 0.18, 0.47], dmg: 10, score: 100, model: 'assets/models/BarramundiFish.glb', mh: 2.0 },
+  fly:     { size: 0.9, hp: w => 1,               spd: w => 6.2 + w * 0.3, col: [1, 0.85, 0.2], dmg: 8,  score: 120, model: 'assets/models/duck.glb', mh: 2.2 },
+  shooter: { size: 1.3, hp: w => 2 + (w / 3 | 0), spd: w => 3.2 + w * 0.2, col: [0.85, 0.3, 1], dmg: 12, score: 180, model: 'assets/models/ScatteringSkull.glb', mh: 2.4 },
+  splitter:{ size: 1.6, hp: w => 3 + w / 3 | 0,   spd: w => 3.4 + w * 0.25, col: [0.3, 1, 0.55], dmg: 12, score: 200, model: 'assets/models/DamagedHelmet.glb', mh: 2.4 },
+  mini:    { size: 0.75,hp: w => 1,               spd: w => 6.0 + w * 0.3, col: [0.55, 1, 0.7], dmg: 6,  score: 60, model: 'assets/models/Avocado.glb', mh: 1.4 },
+  boss:    { size: 4.2, hp: w => 26 + w * 6,      spd: w => 2.1 + w * 0.12, col: [1, 0.12, 0.35], dmg: 30, score: 1500, model: 'assets/models/DamagedHelmet.glb', mh: 2.4 },
 };
 
 const PLAYER = {
