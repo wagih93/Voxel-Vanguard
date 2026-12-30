@@ -205,26 +205,48 @@ function applyMat(P, m) {
   return P;
 }
 
+/* world-space bbox bounds (after the node matrix) of a mesh */
+function meshBounds(m) {
+  const P = applyMat(new Float32Array(m.P), m.M);
+  const b = { minx: Infinity, maxx: -Infinity, miny: Infinity, maxy: -Infinity, minz: Infinity, maxz: -Infinity };
+  for (let i = 0; i < P.length; i += 3) {
+    b.minx = Math.min(b.minx, P[i]); b.maxx = Math.max(b.maxx, P[i]);
+    b.miny = Math.min(b.miny, P[i + 1]); b.maxy = Math.max(b.maxy, P[i + 1]);
+    b.minz = Math.min(b.minz, P[i + 2]); b.maxz = Math.max(b.maxz, P[i + 2]);
+  }
+  return b;
+}
+
 /* scale a mesh so its height is ~targetUnits, center it on the origin, ground it.
    Flat meshes (zero height, e.g. a ground plane) fall back to the horizontal
-   extent so they still get a sane, non-zero scale. */
-function fitMesh(m, target) {
+   extent so they still get a sane, non-zero scale.
+   ref (optional): {minx,maxx,miny,maxy,minz,maxz} world-space bounds — when
+   given, the scale/center/ground come from the REFERENCE mesh's bbox instead
+   of this mesh's own. Used for multi-mesh files (e.g. the Kenney blasters:
+   body + small attachment part): fitting each part by its OWN bbox would
+   blow the attachment up (its span is tiny -> k huge) and detach it from the
+   body. fitList() below fits every mesh by the first (largest) mesh's bbox. */
+function fitMesh(m, target, ref) {
   const P = applyMat(new Float32Array(m.P), m.M);
-  let miny = Infinity, maxy = -Infinity, minx = Infinity, maxx = -Infinity, minz = Infinity, maxz = -Infinity;
-  for (let i = 0; i < P.length; i += 3) {
-    minx = Math.min(minx, P[i]); maxx = Math.max(maxx, P[i]);
-    miny = Math.min(miny, P[i + 1]); maxy = Math.max(maxy, P[i + 1]);
-    minz = Math.min(minz, P[i + 2]); maxz = Math.max(maxz, P[i + 2]);
-  }
-  let span = maxy - miny;
-  if (span < 1e-6) span = Math.max(maxx - minx, maxz - minz, 1e-6);
+  const b = ref || meshBounds(m);
+  let span = b.maxy - b.miny;
+  if (span < 1e-6) span = Math.max(b.maxx - b.minx, b.maxz - b.minz, 1e-6);
   const k = target / span;
-  const cx = (minx + maxx) / 2, cz = (minz + maxz) / 2;
+  const cx = (b.minx + b.maxx) / 2, cz = (b.minz + b.maxz) / 2;
   const out = new Float32Array(P.length);
   for (let i = 0; i < P.length; i += 3) {
-    out[i] = (P[i] - cx) * k; out[i + 1] = (P[i + 1] - miny) * k; out[i + 2] = (P[i + 2] - cz) * k;
+    out[i] = (P[i] - cx) * k; out[i + 1] = (P[i + 1] - b.miny) * k; out[i + 2] = (P[i + 2] - cz) * k;
   }
   return out;
+}
+
+/* fit every mesh of a loaded file with the FIRST mesh's bounds as reference,
+   so all parts share one scale/center/ground (multi-part models keep their
+   proportions; single-mesh files behave exactly like fitMesh(m, target)). */
+function fitList(list, target) {
+  if (!list.length) return [];
+  const ref = meshBounds(list[0]);
+  return list.map(m => fitMesh(m, target, ref));
 }
 
 /* final color of a loaded mesh: representative flat tint times the material
@@ -293,8 +315,12 @@ function initModels() {
     for (const r of results) {
       if (!r) continue;
       const idxs = [];
-      for (const m of r.list) {
-        const P = fitMesh(m, r.f.h);
+      // fit ALL parts of the file by the first (largest) mesh's bbox, so
+      // multi-part models (Kenney blasters: body + attachment) keep their
+      // proportions instead of each part being blown up to its own height
+      const fits = fitList(r.list, r.f.h);
+      for (let mi = 0; mi < r.list.length; mi++) {
+        const m = r.list[mi], P = fits[mi];
         const N = m.N ? new Float32Array(m.N.length) : null;
         validateMesh(P, N, r.f.url);
         const pb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, pb); gl.bufferData(gl.ARRAY_BUFFER, P, gl.STATIC_DRAW);
@@ -411,19 +437,47 @@ function drawWeaponModel(t) {
   const [rrx, rrz] = rightward();
   const [fxx, fzz] = facing();
   const bob = Math.sin(S.bob) * 0.02;
-  // hold position: forward + right of the player, at chest height
-  const hx = S.px + fxx * 0.55 + rrx * 0.28, hy = S.py - 0.42 + bob - S.recoil * 0.05, hz = S.pz + fzz * 0.55 + rrz * 0.28;
-  // Kenney guns are modeled with the muzzle along +Z and the body roughly
-  // upright (verified: z-span is the long axis; grip below, sight above).
-  // The game's forward is (-sin yaw, -cos yaw) == -Z rotated by yaw, so
-  // RY(yaw + PI) alone maps the muzzle (+Z) onto the player's aim direction;
-  // RX adds pitch/recoil. The old RY(PI/2) "lay it sideways" swing rotated
-  // the muzzle 90 degrees off-axis — that was the wrong-direction bug.
-  const k = 0.3; // guns are fitted 1.6 units tall -> ~0.5 unit viewmodel
+  // --- Aim axis through the camera: forward = (f*cos p, sin p). The hold
+  // point is pinned to the CAMERA basis (render.js): fwd*0.55 + right*0.28
+  // - up*0.42, where up = (sin yaw * sin p, cos p, cos yaw * sin p) is the
+  // camera's up vector (right x fwd). In camera space that is the same
+  // (0.28, -0.42, 0.55) offset at EVERY pitch, so the gun keeps a fixed
+  // screen position while the muzzle tracks the cursor — a world-space hold
+  // (old: hy = py - 0.42 + sin p * 0.30) slid the gun off-screen at extreme
+  // pitch: "weapon doesn't follow the cursor". At pitch 0 the camera-space
+  // offset equals the old (right 0.28, down 0.42, ahead 0.55), so the rest
+  // framing is unchanged. ---
+  const cp = Math.cos(S.pitch), sp = Math.sin(S.pitch);
+  const hx = S.px + fxx * cp * 0.55 + rrx * 0.28 + rrz * sp * 0.42;
+  const hy = S.py + sp * 0.55 - cp * 0.42 + bob - S.recoil * 0.05;
+  const hz = S.pz + fzz * cp * 0.55 + rrz * 0.28 - rrx * sp * 0.42;
+  // --- Grip anchor: the fitted gun is drawn centered at its mid-height by
+  // the inner T(0,-0.8,0) (fitted bottom y=0, top 1.6), so the gun pivots in
+  // the hand around its own center at the hold point. ---
+  const K = 0.3;
+  // --- Cant: the Kenney blasters are modeled with the barrel along +Z and
+  // the body roughly upright, but the whole gun leans back a touch
+  // (muzzle low at rest). The game's forward is (-sin yaw, -cos yaw)
+  // == -Z rotated by yaw, so RY(yaw + PI) maps the muzzle (+Z) onto the
+  // player's facing direction. ---
+  // Tilt: m4RX(a) * +Z = (0, -sin a, cos a), so a NEGATIVE angle tilts the
+  // muzzle UP — and the game's positive pitch means "look up"
+  // (aim y = +sin pitch). Hence RX(-(pitch + 0.12 + recoil * 0.35)):
+  // the gun tracks the cursor, plus a fixed -0.12 rad "shoulder angle"
+  // (muzzle resting slightly low) and a recoil kick. Using RX(+pitch)
+  // pointed the muzzle DOWN when the cursor went up — the "weapon ignores
+  // the look direction" bug. (The old RY(PI/2) "lay it sideways" swing
+  // rotated the muzzle 90 degrees off-axis — that was the earlier
+  // wrong-direction bug.)
+  // --- Chain: T(hold) * RY(yaw+PI) * RX(-pitch-shoulder-recoil) * S(k) * T(0,-0.8,0)
+  // The inner T(0,-0.8,0) moves the fitted gun (bottom at y=0, top 1.6)
+  // down by 0.8 so its mid-height sits at the origin, then S(k) scales the
+  // 1.6-unit-tall gun to 0.48 units; RX/RY rotate around the gun's own
+  // center, so the gun pivots in the hand instead of orbiting the camera. ---
   const model = m4mul(m4T(hx, hy, hz),
     m4mul(m4RY(S.yaw + Math.PI),
-      m4mul(m4RX(-0.12 - S.recoil * 0.35),
-        m4mul(m4S(k), m4T(0, -0.8, 0)))));
+      m4mul(m4RX(-(S.pitch + 0.12 + S.recoil * 0.35)),
+        m4mul(m4S(K, K, K), m4T(0, -0.8, 0)))));
   gl.useProgram(meshProg);
   gl.uniform3f(M.cam, S.px, S.py, S.pz); gl.uniform3fv(M.fog, FOG);
   gl.uniform4f(M.flash, S.px + fxx * 0.8, S.py - 0.2, S.pz + fzz * 0.8, S.flashAmt * 0.9);
@@ -440,8 +494,8 @@ function drawWeaponModel(t) {
   return true;
 }
 
-/* uniform-scale matrix helper (column-major) */
-function m4S(k) { const o = new Float32Array(16); o[0] = k; o[5] = k; o[10] = k; o[15] = 1; return o; }
+/* uniform scale = util.js m4S(k,k,k); a local 1-arg m4S(k) shadowed it and
+   broke any other caller, so it is gone — call m4S(k, k, k) directly. */
 
 /* --- validate a loaded mesh: no NaN/Inf vertices, normals unit-length.
    A distorted model is nearly always one of these two broken, so it is
